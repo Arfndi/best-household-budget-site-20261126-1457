@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LedgerNest — Household Budget</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Primary">
+      <a class="brand" href="#overview" data-nav="overview" aria-label="LedgerNest home">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>
+          <strong>LedgerNest</strong>
+          <small>Household budget</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Budget sections">
+        <a href="#overview" data-nav="overview" class="nav-link is-active">Overview</a>
+        <a href="#transactions" data-nav="transactions" class="nav-link">Transactions</a>
+        <a href="#plan" data-nav="plan" class="nav-link">Budget plan</a>
+        <a href="#goals" data-nav="goals" class="nav-link">Goals &amp; bills</a>
+        <a href="#insights" data-nav="insights" class="nav-link">Insights</a>
+      </nav>
+      <section class="rail-card" aria-labelledby="rail-month-title">
+        <h2 id="rail-month-title">Month in view</h2>
+        <label class="field-label" for="monthSelect">Budget month</label>
+        <select id="monthSelect" class="select">
+          <option value="2026-11">November 2026</option>
+          <option value="2026-10">October 2026</option>
+          <option value="2026-09">September 2026</option>
+        </select>
+        <p id="railSummary" class="rail-summary"></p>
+      </section>
+      <section class="rail-card" aria-labelledby="rail-actions-title">
+        <h2 id="rail-actions-title">Quick actions</h2>
+        <button class="button button-primary" type="button" data-action="focus-add">Add transaction</button>
+        <button class="button" type="button" data-action="export-csv">Export CSV</button>
+        <button class="button" type="button" data-action="print">Print summary</button>
+        <button class="button button-quiet" type="button" data-action="reset-data">Restore sample data</button>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Hartley household · shared money, clearly kept</p>
+          <h1 id="pageTitle">November at a glance</h1>
+          <p id="pageSubtitle" class="subtitle"></p>
+        </div>
+        <div class="topbar-actions">
+          <label class="search-box">
+            <span>Search</span>
+            <input id="globalSearch" type="search" placeholder="Groceries, rent, Maya…">
+          </label>
+          <button class="button button-primary" type="button" data-action="focus-add">+ Add</button>
+        </div>
+      </header>
+
+      <section id="view-overview" class="view is-active" aria-labelledby="overview-title">
+        <h2 id="overview-title" class="sr-only">Overview</h2>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="grid grid-two">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Where the money went</h3>
+                <p>Category share for the selected month</p>
+              </div>
+              <a class="text-link" href="#insights" data-nav="insights">See insights</a>
+            </div>
+            <div class="donut-wrap">
+              <div id="donutChart" class="donut" role="img" aria-label="Donut chart of spending by category"></div>
+              <ul id="donutLegend" class="legend"></ul>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Budget pace</h3>
+                <p>Spent against each monthly limit</p>
+              </div>
+              <a class="text-link" href="#plan" data-nav="plan">Adjust plan</a>
+            </div>
+            <div id="paceList" class="pace-list"></div>
+          </article>
+        </div>
+        <div class="grid grid-two">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Recent activity</h3>
+                <p>Latest entries in the selected month</p>
+              </div>
+              <a class="text-link" href="#transactions" data-nav="transactions">All transactions</a>
+            </div>
+            <div id="recentList" class="recent-list"></div>
+          </article>
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Coming due</h3>
+                <p>Bills still to pay</p>
+              </div>
+              <a class="text-link" href="#goals" data-nav="goals">Goals &amp; bills</a>
+            </div>
+            <div id="dueList" class="due-list"></div>
+            <div class="mini-goals" id="miniGoals"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-transactions" class="view" aria-labelledby="transactions-title">
+        <div class="section-head">
+          <div>
+            <h2 id="transactions-title">Transactions</h2>
+            <p>Add, edit, search and tidy every household entry.</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Filter by type">
+            <button type="button" class="segment is-active" data-type-filter="all">All</button>
+            <button type="button" class="segment" data-type-filter="expense">Spending</button>
+            <button type="button" class="segment" data-type-filter="income">Income</button>
+          </div>
+        </div>
+        <div class="grid grid-transactions">
+          <form id="transactionForm" class="card form-card">
+            <h3 id="formTitle">Add a transaction</h3>
+            <input id="editingId" type="hidden">
+            <label>What was it?
+              <input id="txName" required maxlength="60" placeholder="Weekly groceries">
+            </label>
+            <div class="form-row">
+              <label>Amount
+                <input id="txAmount" required inputmode="decimal" placeholder="84.20">
+              </label>
+              <label>Date
+                <input id="txDate" required type="date">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>Category
+                <select id="txCategory"></select>
+              </label>
+              <label>Type
+                <select id="txType">
+                  <option value="expense">Spending</option>
+                  <option value="income">Income</option>
+                </select>
+              </label>
+            </div>
+            <label>Account
+              <select id="txAccount">
+                <option>Everyday account</option>
+                <option>Joint bills account</option>
+                <option>Savings</option>
+                <option>Cash</option>
+              </select>
+            </label>
+            <label>Note <span class="optional">optional</span>
+              <input id="txNote" maxlength="80" placeholder="Market run for the week">
+            </label>
+            <p id="formError" class="form-error" role="alert"></p>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit" id="saveTxButton">Save transaction</button>
+              <button class="button" type="button" id="cancelEditButton" hidden>Cancel edit</button>
+            </div>
+            <div class="quick-add" aria-label="Quick add">
+              <span>Quick add:</span>
+              <button type="button" data-quick="Groceries|Groceries|64.50">Groceries $64.50</button>
+              <button type="button" data-quick="Bus passes|Transport|24.00">Bus passes $24</button>
+              <button type="button" data-quick="Coffee beans|Dining|16.80">Coffee $16.80</button>
+            </div>
+          </form>
+          <article class="card">
+            <div class="table-tools">
+              <label>Category
+                <select id="categoryFilter"></select>
+              </label>
+              <label>Sort
+                <select id="sortSelect">
+                  <option value="date-desc">Newest first</option>
+                  <option value="date-asc">Oldest first</option>
+                  <option value="amount-desc">Largest first</option>
+                  <option value="amount-asc">Smallest first</option>
+                </select>
+              </label>
+              <p id="txCount" class="count-note"></p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Entry</th><th>Category</th><th>Account</th><th class="num">Amount</th><th><span class="sr-only">Actions</span></th></tr>
+                </thead>
+                <tbody id="txTableBody"></tbody>
+              </table>
+            </div>
+            <p id="emptyTx" class="empty" hidden>No entries match those filters. Try clearing the search or adding the first one.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-plan" class="view" aria-labelledby="plan-title">
+        <div class="section-head">
+          <div>
+            <h2 id="plan-title">Budget plan</h2>
+            <p>Set a monthly limit for each category. Changes save straight away.</p>
+          </div>
+          <p id="planSummary" class="count-note"></p>
+        </div>
+        <div class="grid grid-two">
+          <article class="card">
+            <h3>Category limits</h3>
+            <div id="budgetList" class="budget-list"></div>
+          </article>
+          <article class="card">
+            <h3>Add a category</h3>
+            <form id="categoryForm" class="stack-form">
+              <label>Category name
+                <input id="newCategoryName" required maxlength="28" placeholder="Pets">
+              </label>
+              <label>Monthly limit
+                <input id="newCategoryLimit" required inputmode="decimal" placeholder="120">
+              </label>
+              <p id="categoryError" class="form-error" role="alert"></p>
+              <button class="button button-primary" type="submit">Add category</button>
+            </form>
+            <div class="rule-box">
+              <h4>Household rule of thumb</h4>
+              <p id="ruleText"></p>
+              <div class="rule-bars" id="ruleBars"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-goals" class="view" aria-labelledby="goals-title">
+        <div class="section-head">
+          <div>
+            <h2 id="goals-title">Goals &amp; bills</h2>
+            <p>Save toward named goals and keep due dates honest.</p>
+          </div>
+        </div>
+        <div class="grid grid-two">
+          <article class="card">
+            <h3>Savings goals</h3>
+            <div id="goalList" class="goal-list"></div>
+            <form id="goalForm" class="stack-form goal-form">
+              <h4>New goal</h4>
+              <label>Name <input id="goalName" required maxlength="40" placeholder="Weekend away"></label>
+              <div class="form-row">
+                <label>Target <input id="goalTarget" required inputmode="decimal" placeholder="800"></label>
+                <label>Already saved <input id="goalSaved" inputmode="decimal" placeholder="0"></label>
+              </div>
+              <label>Due date <input id="goalDue" type="date"></label>
+              <p id="goalError" class="form-error" role="alert"></p>
+              <button class="button button-primary" type="submit">Add goal</button>
+            </form>
+          </article>
+          <article class="card">
+            <h3>Bills</h3>
+            <div id="billList" class="bill-list"></div>
+            <form id="billForm" class="stack-form goal-form">
+              <h4>New bill</h4>
+              <label>Name <input id="billName" required maxlength="40" placeholder="Phone plan"></label>
+              <div class="form-row">
+                <label>Amount <input id="billAmount" required inputmode="decimal" placeholder="45.00"></label>
+                <label>Due date <input id="billDue" required type="date"></label>
+              </div>
+              <label>Category <select id="billCategory"></select></label>
+              <p id="billError" class="form-error" role="alert"></p>
+              <button class="button button-primary" type="submit">Add bill</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-insights" class="view" aria-labelledby="insights-title">
+        <div class="section-head">
+          <div>
+            <h2 id="insights-title">Insights</h2>
+            <p>Plain readings from the figures already on the page.</p>
+          </div>
+        </div>
+        <div class="kpi-grid" id="insightGrid"></div>
+        <div class="grid grid-two">
+          <article class="card">
+            <h3>Three-month rhythm</h3>
+            <p>Income against spending, month by month.</p>
+            <div id="trendChart" class="trend-chart" role="img" aria-label="Bar chart comparing income and spending across three months"></div>
+          </article>
+          <article class="card">
+            <h3>Watch list</h3>
+            <p>Categories closest to their limit, and what to do next.</p>
+            <div id="watchList" class="watch-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>LedgerNest keeps the household figures on this device. Sample entries are realistic and fully editable.</p>
+      </footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
